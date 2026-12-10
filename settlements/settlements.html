@@ -1,0 +1,274 @@
+<!DOCTYPE html><html>
+<head>
+  <link href="https://fonts.googleapis.com/css?family=Inter&display=swap" rel="stylesheet" />
+  <link href="./css/main.css" rel="stylesheet" />
+  <title>Document</title>
+  <!-- Add PapaParse library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  
+  <!-- add arcgis things -->
+   <link rel="stylesheet" href="https://js.arcgis.com/4.30/esri/themes/light/main.css">
+   <script src="https://js.arcgis.com/4.30/"></script>
+</head>
+
+<body>
+    <!-- Add script to the <head> of your page to load the embeddable map component -->
+    <script type="module" src="https://js.arcgis.com/5.2/embeddable-components/"></script>
+    <!-- Add custom element to <body> of your page -->
+    <!-- Add a simple file upload bar at the top -->
+    <div style="position: fixed; top: 10px; right: 10px; z-index: 9999; background: #fff; padding: 8px; border: 1px solid #ccc;">
+        <input type="file" id="csvFileInput" accept=".csv" />
+    </div>
+
+    <!-- YOUR EXISTING HTML CONTENT GOES HERE -->
+    <div class="v5_179"><div class="v5_180"><span class="v5_181">Overview</span></div>
+    <div class="v5_182">
+        <div class="v5_183">
+            <select id="settlementSelect" class="v5_184">
+                <option value="">Settlement</option>
+            </select>
+        </div>
+    </div>
+    <span class="v6_360">Settlement profile based on the data collected in 2014 and 2026.</span>
+    <div class="v5_195">
+        <span class="v5_196">Deeper analysis coming soon</span>
+        <span class="v5_197">Settlement Analysis</span>
+    </div>
+    <div class="v5_198">
+            <span class="v5_199">Location and coverage</span>
+            <span class="v5_204">Area</span><span class="v6_362">Population</span>
+            <span class="v6_363">Year Created</span><span class="v5_205">[Number] acre</span>
+            <span class="v6_364">[Number]</span><span class="v6_365">[Number]</span>
+            <div class="v5_208">
+                <div id="mukuru-map" style="width: 100%; height: 400px; border-radius: 8px;"></div>
+            </div>
+            
+            <span class="v5_209">Geographic information</span>
+            <!-- <div class="v5_214">
+                <span class="v5_215">+</span>
+                <span class="v5_216">-</span>
+            </div> -->
+    </div>
+    <div class="v5_220">
+        <span class="v6_385">Data Availability</span>
+        <span class="v6_387">Villages</span>
+        <span class="v6_389">Missing values</span>
+        <span class="v6_386">2014 and 2026 data available</span>
+        <span class="v6_388">[description]</span>
+        <span class="v6_390">[in progress]</span>
+    </div>
+    <div class="v6_366">
+        <span class="v6_368">Top priority data overview</span>
+        <span class="v6_393">[value]</span>
+        <span class="v6_394">[value]</span>
+        <span class="v6_398">[Data summary]</span>
+        <span class="v6_391">2014</span>
+        <span class="v6_395">2026</span>
+        <span class="v6_392">[Calculation method]</span>
+        <span class="v6_396">[Calculation method]</span>
+        <!-- <span class="v6_399">[descriptive text]</span> -->
+        <div class="name"></div>
+    </div>
+    <div class="v6_369">
+        <span class="v6_370">Top 5</span>
+        <span class="v6_371">Community-reported priorities</span>
+        <div class="v6_372">
+            <span class="v6_373">WASH ranked 1st / 2014</span>
+        </div>
+        <div class="v6_374">
+            <span class="v6_375">1  [category]</span>
+        </div>
+        <div class="v6_377">
+            <span class="v6_378">2  [category]</span>
+        </div>
+        <div class="v6_379">
+            <span class="v6_380">3  [category]</span>
+        </div>
+        <div class="v6_381">
+            <span class="v6_382">4  [category]</span>
+        </div>
+        <div class="v6_383">
+            <span class="v6_384">5  [category]</span>
+        </div>
+    </div>
+    <span class="v5_244">Mukuru Viwandani</span>
+    <div class="v5_245">
+        <span class="v5_246">Settlement</span>
+    </div>
+    <div class="v5_247">
+        <span class="v5_248">Compare Years</span>
+    </div>
+    <div class="name"></div></div>
+
+
+    <script>
+        let csvRows = []; // 1. Store all parsed CSV rows here
+
+        document.getElementById('csvFileInput').addEventListener('change', function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            Papa.parse(file, {
+            header: true,
+            skipEmptyLines: true,
+            transformHeader: header => header.trim(), // Strips trailing spaces like "Acres "
+            complete: function(results) {
+                csvRows = results.data;
+
+                // 2. Populate the Settlement dropdown with unique values
+                populateSettlementDropdown(csvRows);
+
+                // Load the first valid row (or row 8 as you had before) on initial upload
+                const initialRow = csvRows[8] || csvRows[0];
+                if (initialRow) {
+                document.getElementById('settlementSelect').value = initialRow.Settlement_2026;
+                updateDashboard(initialRow);
+                }
+                if (initialRow) {
+                    const select = document.getElementById('settlementSelect');
+                    select.value = initialRow.Settlement_2026;
+                    updateDashboard(initialRow);
+                    select.dispatchEvent(new Event('change')); // Triggers the map zoom listener
+                }
+            }
+            });
+        });
+
+        function populateSettlementDropdown(data) {
+            const select = document.getElementById('settlementSelect');
+            select.innerHTML = '<option value="" disabled>Settlement</option>';
+
+            // Extract unique, non-empty settlement names
+            const uniqueSettlements = [...new Set(data.map(row => row.Settlement_2026).filter(Boolean))];
+
+            uniqueSettlements.forEach(settlement => {
+            const option = document.createElement('option');
+            option.value = settlement;
+            option.textContent = settlement;
+            select.appendChild(option);
+            });
+        }
+
+        
+
+        // 3. Update the dashboard whenever the user picks a different settlement
+        document.getElementById('settlementSelect').addEventListener('change', function(event) {
+            const selectedSettlement = event.target.value;
+            const matchingRow = csvRows.find(row => row.Settlement_2026 === selectedSettlement);
+            
+            if (matchingRow) {
+            updateDashboard(matchingRow);
+            }
+        });
+
+        function updateDashboard(data) {
+            const setText = (selector, text) => {
+            const el = document.querySelector(selector);
+            if (el && text !== undefined) el.textContent = text;
+            };
+
+            // Map CSV columns to your HTML classes
+            setText('.v5_244', data.Settlement_2026);
+            setText('.v5_205', `${data.Acres_2014} acre(s)`);
+            setText('.v6_364', data.Population_2014);
+            setText('.v6_365', data.Year_2014);
+
+            setText('.v6_388', data.Village_2014);
+
+            //Top Priority
+            setText('.v6_392', data.Label_Data_2014);
+            setText('.v6_393', data.Num_Data_2014);
+            setText('.v6_396', data.Label_Data_2026);
+            setText('.v6_394', data.Num_Data_2026);
+            setText('.v6_398', data.Top_Priority);
+
+            // Top 5 Priorities
+            setText('.v6_373', `${data.Priority_1_2014} ranked 1st in 2014`);
+            setText('.v6_375', `1  ${data.Priority_1_2014}`);
+            setText('.v6_378', `2  ${data.Priority_2_2014}`);
+            setText('.v6_380', `3  ${data.Priority_3_2014}`);
+            setText('.v6_382', `4  ${data.Priority_4_2014}`);
+            setText('.v6_384', `5  ${data.Priority_5_2014}`);
+        }
+    </script>
+    <!-- script for zooming on different settlements below -->
+    <script>
+        require([
+            "esri/config",
+            "esri/WebMap",
+            "esri/views/MapView"
+        ], function(esriConfig, WebMap, MapView) {
+
+            esriConfig.portalUrl = "https://cal.maps.arcgis.com";
+
+            const webmap = new WebMap({
+                portalItem: {
+                    id: "29311dd2ccd8426cbe0089fbf096b169"
+                }
+            });
+
+            const view = new MapView({
+                container: "mukuru-map",
+                map: webmap
+            });
+
+            // 1. Store the initial full-map viewpoint once the view finishes rendering
+            let defaultViewpoint = null;
+            view.when(function() {
+                defaultViewpoint = view.viewpoint.clone();
+            });
+
+            function resetToFullMap() {
+                if (defaultViewpoint) {
+                    view.goTo(defaultViewpoint, { duration: 1000 });
+                }
+            }
+
+            webmap.when(function() {
+                const settlementsLayer = webmap.layers.find(function(layer) {
+                    return layer.title === "Nairobi Settlements (11_27 ver)";
+                });
+
+                function zoomToSettlement(settlementName) {
+                    // Case A: Dropdown is blank or layer is missing -> zoom out
+                    if (!settlementName || !settlementsLayer) {
+                        resetToFullMap();
+                        return;
+                    }
+
+                    const safeName = settlementName.replace(/'/g, "''");
+                    const query = settlementsLayer.createQuery();
+                    query.where = `settlement = '${safeName}'`;
+                    query.returnGeometry = true;
+
+                    settlementsLayer.queryFeatures(query).then(function(results) {
+                        if (results.features.length > 0) {
+                            const geom = results.features[0].geometry;
+                            const target = geom.extent ? geom.extent.expand(1.2) : { target: geom, zoom: 15 };
+                            view.goTo(target, { duration: 1000 });
+                        } else {
+                            // Case B: Settlement exists in CSV, but has no geometry on the map -> zoom out
+                            console.warn(`No map feature found for "${settlementName}". Zooming out.`);
+                            resetToFullMap();
+                        }
+                    }).catch(function(error) {
+                        // Case C: Query failed -> zoom out
+                        console.error("Query failed: ", error);
+                        resetToFullMap();
+                    });
+                }
+
+                const dropdown = document.getElementById("settlementSelect");
+                dropdown.addEventListener("change", function(event) {
+                    zoomToSettlement(event.target.value);
+                });
+
+                if (dropdown.value) {
+                    zoomToSettlement(dropdown.value);
+                }
+            });
+        });
+    </script>
+
+
+</body></html>
