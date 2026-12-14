@@ -1,7 +1,7 @@
 <!DOCTYPE html><html>
 <head>
   <link href="https://fonts.googleapis.com/css?family=Inter&display=swap" rel="stylesheet" />
-  <link href="./css/main.css" rel="stylesheet" />
+  
   <title>Document</title>
   <!-- Add PapaParse library -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
@@ -9,15 +9,13 @@
   <!-- add arcgis things -->
    <link rel="stylesheet" href="https://js.arcgis.com/4.30/esri/themes/light/main.css">
    <script src="https://js.arcgis.com/4.30/"></script>
+
+   <link href="./css/main_copy.css" rel="stylesheet" />
 </head>
 
 <body>
     <!-- Add script to the <head> of your page to load the embeddable map component -->
     <script type="module" src="https://js.arcgis.com/5.2/embeddable-components/"></script>
-    <!-- Add custom element to <body> of your page -->
-    <!-- Add a simple file upload bar at the top -->
-    <div style="position: fixed; top: 10px; right: 10px; z-index: 9999; background: #fff; padding: 8px; border: 1px solid #ccc;">
-        <input type="file" id="csvFileInput" accept=".csv" />
     </div>
 
     <!-- YOUR EXISTING HTML CONTENT GOES HERE -->
@@ -101,7 +99,7 @@
     <div class="name"></div></div>
 
 
-    <script>
+    <!-- <script>
         let csvRows = []; // 1. Store all parsed CSV rows here
 
         document.getElementById('csvFileInput').addEventListener('change', function(event) {
@@ -176,6 +174,90 @@
             setText('.v6_388', data.Village_2014);
 
             //Top Priority
+            setText('.v6_392', data.Label_Data_2014);
+            setText('.v6_393', data.Num_Data_2014);
+            setText('.v6_396', data.Label_Data_2026);
+            setText('.v6_394', data.Num_Data_2026);
+            setText('.v6_398', data.Top_Priority);
+
+            // Top 5 Priorities
+            setText('.v6_373', `${data.Priority_1_2014} ranked 1st in 2014`);
+            setText('.v6_375', `1  ${data.Priority_1_2014}`);
+            setText('.v6_378', `2  ${data.Priority_2_2014}`);
+            setText('.v6_380', `3  ${data.Priority_3_2014}`);
+            setText('.v6_382', `4  ${data.Priority_4_2014}`);
+            setText('.v6_384', `5  ${data.Priority_5_2014}`);
+        }
+    </script> -->
+    <script>
+        let csvRows = []; // 1. Store all parsed CSV rows here
+
+        // Load the CSV directly from the same folder on page load
+        Papa.parse('./consolidated_data.csv', {
+            download: true,
+            header: true,
+            skipEmptyLines: true,
+            transformHeader: header => header.trim(), // Strips trailing spaces like "Acres "
+            complete: function(results) {
+                csvRows = results.data;
+
+                // 2. Populate the Settlement dropdown with unique values
+                populateSettlementDropdown(csvRows);
+
+                // 3. Load the default row (row 8 or fallback to row 0)
+                const initialRow = csvRows[8] || csvRows[0];
+                if (initialRow) {
+                    const select = document.getElementById('settlementSelect');
+                    select.value = initialRow.Settlement_2026;
+                    updateDashboard(initialRow);
+                    select.dispatchEvent(new Event('change')); // Triggers the ArcGIS map zoom listener
+                }
+            },
+            error: function(err) {
+                console.error('Failed to load CSV file:', err);
+            }
+        });
+
+        function populateSettlementDropdown(data) {
+            const select = document.getElementById('settlementSelect');
+            select.innerHTML = '<option value="" disabled>Settlement</option>';
+
+            // Extract unique, non-empty settlement names
+            const uniqueSettlements = [...new Set(data.map(row => row.Settlement_2026).filter(Boolean))];
+
+            uniqueSettlements.forEach(settlement => {
+                const option = document.createElement('option');
+                option.value = settlement;
+                option.textContent = settlement;
+                select.appendChild(option);
+            });
+        }
+
+        // Update the dashboard whenever the user picks a different settlement
+        document.getElementById('settlementSelect').addEventListener('change', function(event) {
+            const selectedSettlement = event.target.value;
+            const matchingRow = csvRows.find(row => row.Settlement_2026 === selectedSettlement);
+            
+            if (matchingRow) {
+                updateDashboard(matchingRow);
+            }
+        });
+
+        function updateDashboard(data) {
+            const setText = (selector, text) => {
+                const el = document.querySelector(selector);
+                if (el && text !== undefined) el.textContent = text;
+            };
+
+            // Map CSV columns to your HTML classes
+            setText('.v5_244', data.Settlement_2026);
+            setText('.v5_205', `${data.Acres_2014} acre(s)`);
+            setText('.v6_364', data.Population_2014);
+            setText('.v6_365', data.Year_2014);
+
+            setText('.v6_388', data.Village_2014);
+
+            // Top Priority
             setText('.v6_392', data.Label_Data_2014);
             setText('.v6_393', data.Num_Data_2014);
             setText('.v6_396', data.Label_Data_2026);
