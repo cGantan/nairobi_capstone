@@ -41,8 +41,8 @@
                 </div>
                 <div class="v51_54">
                     <span class="v51_55">Cost of Using Toilet Facilities</span>
-                    <span class="v51_62">Cost of Using Toilet Facilities</span>
-                    <span class="v51_64">Cost of Using Toilet Facilities</span>
+                    <!-- <span class="v51_62">Cost of Using Toilet Facilities</span> -->
+                    <!-- <span class="v51_64">Cost of Using Toilet Facilities</span> -->
                     <span class="v51_66">[Settlement 1 Name Here]</span>
                     <span class="v51_72">#</span>
                 </div>
@@ -53,8 +53,11 @@
                 </div>
             </div>
             <div class="v30_3">
-                <span class="v30_4">Where This Matters Most</span><span class="v30_5">Mathare</span>
-                <span class="v30_6">Kware</span><span class="v30_7">Tassia</span><span class="v30_8">[Density Number] </span><span class="v30_9">[Density Number]</span><span class="v30_10">[Density Number]</span><div class="v30_11"></div><span class="v30_12">Key Settlements:</span></div><div class="v51_77"></div><div class="v51_79"></div><div class="name"></div>
+                <span class="v30_4">Where This Matters Most</span>
+                <span class="v30_5">Mathare</span>
+                <span class="v30_6">Kware</span>
+                <span class="v30_7">Tassia</span>
+                <span class="v30_8">[Density Number] </span><span class="v30_9">[Density Number]</span><span class="v30_10">[Density Number]</span><div class="v30_11"></div><span class="v30_12">Key Settlements:</span></div><div class="v51_77"></div><div class="v51_79"></div><div class="name"></div>
             </div>
             
             <script>
@@ -85,18 +88,43 @@
                     setText('.v33_56', `1  ${cols[5]}`);
                     setText('.v33_58', `2  ${cols[6]}`);
                     setText('.v33_60', `3  ${cols[7]}`);
+                    setText('.v30_5', cols[5]);
+                    setText('.v30_6', cols[6]);
+                    setText('.v30_7', cols[7]);
+                    
 
                     // 4. Poverty Penalty
-                    setText('.v51_74', cols[8]);  // Upper-class cost
-                    setText('.v51_66', cols[9]);  // Settlement 1 name
-                    setText('.v51_72', cols[10]); // Settlement 1 cost
-                    setText('.v51_69', cols[11]); // Settlement 2 name
-                    setText('.v51_71', cols[12]); // Settlement 2 cost
+                    if (cols[17] !== "") {
+                        setText('.v51_74', cols[8]);  // Upper-class cost
+                        setText('.v51_53', `Cost of ${cols[17]} in Upper-class Neighborhoods`); //Poverty Penalty Description
+                        setText('.v51_68', `Cost of ${cols[17]}`); //Poverty Penalty Description
+                        setText('.v51_55', `Cost of ${cols[17]}`); //Poverty Penalty Description
+                        setText('.v51_66', cols[9]);  // Settlement 1 name
+                        setText('.v51_72', cols[10]); // Settlement 1 cost
+                        setText('.v51_69', cols[11]); // Settlement 2 name
+                        setText('.v51_71', cols[12]); // Settlement 2 cost
+                    } else {
+                        setText('.v51_74', "");  // Upper-class cost
+                        setText('.v51_53', `No Poverty Penalty Data Available for This Indicator`); //Poverty Penalty Description
+                        setText('.v51_68', ``); //Poverty Penalty Description
+                        setText('.v51_55', ``); //Poverty Penalty Description
+                        setText('.v51_66', "");  // Settlement 1 name
+                        setText('.v51_72', ""); // Settlement 1 cost
+                        setText('.v51_69', ""); // Settlement 2 name
+                        setText('.v51_71', ""); // Settlement 2 cost
+                    }
 
                     // 5. Where This Matters Most (Density numbers for Mathare, Kware, Tassia)
                     setText('.v30_8', cols[13]);
                     setText('.v30_9', cols[14]);
                     setText('.v30_10', cols[15]);
+                    if (cols[16] ==="TOP"){
+                        //<span class="v30_12">Key Settlements:
+                        setText('.v30_12', "Top Key Settlements:");
+                    } else {
+                        setText('.v30_12', "Bottom Key Settlements:");
+                    }
+
                 }
 
                 // Parse a single CSV line (handles commas inside double quotes)
@@ -168,7 +196,7 @@
                     dropdown.classList.remove('open');
                 });
 
-                loadIndicatorsFromCSV('./indicators.csv');
+                loadIndicatorsFromCSV('./indicators_draft.csv'); /* update this to change what file the code is pulling from */
             </script>
     </body>
 </html>
