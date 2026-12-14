@@ -1,4 +1,174 @@
-<!DOCTYPE html><html><head><link href="https://fonts.googleapis.com/css?family=Inter&display=swap" rel="stylesheet" /><link href="./css/main.css" rel="stylesheet" /><title>Document</title></head><body><div class="v32_2"><div class="v32_3"><span class="v32_4">01  Overview</span></div><div class="v32_5"><span class="v32_6">02  Settlement detail</span></div><div class="v32_7"><span class="v32_8">03  Compare Years</span></div><div class="v32_9"><span class="v32_10">04  Indicators</span></div><span class="v32_20">Explore settlement
-indicators</span><div class="v32_21"><span class="v32_22">Selected indicator</span><span class="v32_23"> Toilet facilities connected to a sewer (2026)</span><span class="v32_24">⌄</span></div><div class="v32_35"><span class="v33_39">Suggested Metrics</span><span class="v33_41">National Indicators</span><span class="v33_42"># of septic tanks/VIP latrines</span><span class="v33_43">Kenya MoH & Ministry of Water accept safely managed on-site sanitation 
-(septic tanks/VIP latrines) where sewers are absent.</span><span class="v33_48">Global Indicators</span><span class="v33_49">Quality/Safe Containment Measures</span><span class="v33_50">From Sphere Excreta Std 3.1/3.2: Safe containment required 
-(sewer, septic tank, or lined pit), not strictly sewer-only.</span><div class="name"></div></div><div class="v32_36"><span class="v33_51">Which communities reported this as a priority</span><div class="v33_55"><span class="v33_56">1  [top settlement]</span></div><div class="v33_57"><span class="v33_58">2  [second settlement]</span></div><div class="v33_59"><span class="v33_60">3  [third settlement]</span></div></div><div class="v51_50"><span class="v51_51">Poverty Penalty - what it costs</span><span class="v51_60">vs.</span><div class="v51_52"><span class="v51_53">Cost of Using Toilet Facilities in Upper-class Neighborhoods</span><span class="v51_74">#</span></div><div class="v51_54"><span class="v51_55">Cost of Using Toilet Facilities</span><span class="v51_62">Cost of Using Toilet Facilities</span><span class="v51_64">Cost of Using Toilet Facilities</span><span class="v51_66">[Settlement 1 Name Here]</span><span class="v51_72">#</span></div><div class="v51_56"><span class="v51_68">Cost of Using Toilet Facilities</span><span class="v51_69">[Settlement 2 Name Here]</span><span class="v51_71">#</span></div></div><div class="v30_3"><span class="v30_4">Where This Matters Most</span><span class="v30_5">Mathare</span><span class="v30_6">Kware</span><span class="v30_7">Tassia</span><span class="v30_8">[Density Number] </span><span class="v30_9">[Density Number]</span><span class="v30_10">[Density Number]</span><div class="v30_11"></div><span class="v30_12">Key Settlements:</span></div><div class="v51_77"></div><div class="v51_79"></div><div class="name"></div></div></body></html>
+<!DOCTYPE html>
+<!-- how to run this file: run "python -m http.server" in the terminal, and go to http://localhost:8000/indicator.html -->
+<html>
+    <head><link href="https://fonts.googleapis.com/css?family=Inter&display=swap" rel="stylesheet" /><link href="./css/main.css" rel="stylesheet" /><title>Document</title>
+    </head>
+    
+    <body>
+        <div class="v32_2"><div class="v32_3"><span class="v32_4">01  Overview</span></div>
+        <div class="v32_5"><span class="v32_6">02  Settlement detail</span></div>
+        <div class="v32_7"><span class="v32_8">03  Compare Years</span></div>
+        <div class="v32_9"><span class="v32_10">04  Indicators</span></div
+            ><span class="v32_20">Explore settlement indicators</span>
+            <div class="v32_21" id="indicatorDropdown" style="cursor: pointer;">
+                <span class="v32_22">Selected indicator</span>
+                <span class="v32_23" id="selectedIndicatorText">Loading...</span>
+                <span class="v32_24" id="dropdownArrow"> > </span>
+
+                <!-- Options will be populated from indicators.csv -->
+                <ul class="dropdown-menu" id="dropdownMenu"></ul>
+            </div>
+            <div class="v32_35">
+                <span class="v33_39">Suggested Metrics</span><span class="v33_41">National Indicators</span><span class="v33_42"># of septic tanks/VIP latrines</span><span class="v33_43">Kenya MoH & Ministry of Water accept safely managed on-site sanitation (septic tanks/VIP latrines) where sewers are absent.</span><span class="v33_48">Global Indicators</span><span class="v33_49">Quality/Safe Containment Measures</span><span class="v33_50">From Sphere Excreta Std 3.1/3.2: Safe containment required (sewer, septic tank, or lined pit), not strictly sewer-only.</span>
+                <div class="name"></div>
+            </div>
+            <div class="v32_36">
+                <span class="v33_51">Which communities reported this as a priority</span>
+                <div class="v33_55">
+                    <span class="v33_56">1  [top settlement]</span>
+                </div>
+                <div class="v33_57">
+                    <span class="v33_58">2  [second settlement]</span>
+                </div>
+                <div class="v33_59">
+                    <span class="v33_60">3  [third settlement]</span>
+                </div>
+            </div>
+            <div class="v51_50"><span class="v51_51">Poverty Penalty - what it costs</span>
+                <span class="v51_60">vs.</span><div class="v51_52">
+                    <span class="v51_53">Cost of Using Toilet Facilities in Upper-class Neighborhoods</span>
+                    <span class="v51_74">#</span>
+                </div>
+                <div class="v51_54">
+                    <span class="v51_55">Cost of Using Toilet Facilities</span>
+                    <span class="v51_62">Cost of Using Toilet Facilities</span>
+                    <span class="v51_64">Cost of Using Toilet Facilities</span>
+                    <span class="v51_66">[Settlement 1 Name Here]</span>
+                    <span class="v51_72">#</span>
+                </div>
+                <div class="v51_56">
+                    <span class="v51_68">Cost of Using Toilet Facilities</span>
+                    <span class="v51_69">[Settlement 2 Name Here]</span>
+                    <span class="v51_71">#</span>
+                </div>
+            </div>
+            <div class="v30_3">
+                <span class="v30_4">Where This Matters Most</span><span class="v30_5">Mathare</span>
+                <span class="v30_6">Kware</span><span class="v30_7">Tassia</span><span class="v30_8">[Density Number] </span><span class="v30_9">[Density Number]</span><span class="v30_10">[Density Number]</span><div class="v30_11"></div><span class="v30_12">Key Settlements:</span></div><div class="v51_77"></div><div class="v51_79"></div><div class="name"></div>
+            </div>
+            
+            <script>
+                const dropdown = document.getElementById('indicatorDropdown');
+                const selectedText = document.getElementById('selectedIndicatorText');
+                const dropdownMenu = document.getElementById('dropdownMenu');
+
+                // Helper to update a single element by selector safely
+                function setText(selector, value) {
+                    const el = document.querySelector(selector);
+                    if (el && value !== undefined) {
+                    el.textContent = value;
+                    }
+                }
+
+                // Populate every dashboard card from a CSV row array
+                function updateDashboard(cols) {
+                    // 1. Dropdown header
+                    setText('.v32_23', cols[0]);
+
+                    // 2. Suggested Metrics (National & Global)
+                    setText('.v33_42', cols[1]);
+                    setText('.v33_43', cols[2]);
+                    setText('.v33_49', cols[3]);
+                    setText('.v33_50', cols[4]);
+
+                    // 3. Priority Communities (preserving the "1  ", "2  ", "3  " prefixes)
+                    setText('.v33_56', `1  ${cols[5]}`);
+                    setText('.v33_58', `2  ${cols[6]}`);
+                    setText('.v33_60', `3  ${cols[7]}`);
+
+                    // 4. Poverty Penalty
+                    setText('.v51_74', cols[8]);  // Upper-class cost
+                    setText('.v51_66', cols[9]);  // Settlement 1 name
+                    setText('.v51_72', cols[10]); // Settlement 1 cost
+                    setText('.v51_69', cols[11]); // Settlement 2 name
+                    setText('.v51_71', cols[12]); // Settlement 2 cost
+
+                    // 5. Where This Matters Most (Density numbers for Mathare, Kware, Tassia)
+                    setText('.v30_8', cols[13]);
+                    setText('.v30_9', cols[14]);
+                    setText('.v30_10', cols[15]);
+                }
+
+                // Parse a single CSV line (handles commas inside double quotes)
+                function parseCSVLine(line) {
+                    const result = [];
+                    let current = '';
+                    let inQuotes = false;
+
+                    for (let i = 0; i < line.length; i++) {
+                    const char = line[i];
+                    if (char === '"') {
+                        inQuotes = !inQuotes;
+                    } else if (char === ',' && !inQuotes) {
+                        result.push(current.trim());
+                        current = '';
+                    } else {
+                        current += char;
+                    }
+                    }
+                    result.push(current.trim());
+                    return result;
+                }
+
+                // Fetch CSV and build dropdown
+                async function loadIndicatorsFromCSV(csvPath) {
+                    try {
+                    const response = await fetch(csvPath);
+                    if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+
+                    const csvText = await response.text();
+                    const lines = csvText.split(/\r?\n/).filter(line => line.trim() !== '');
+                    const dataRows = lines.slice(1); // Skip header row
+
+                    dropdownMenu.innerHTML = '';
+
+                    dataRows.forEach((line, index) => {
+                        const columns = parseCSVLine(line);
+                        const indicatorName = columns[0];
+                        if (!indicatorName) return;
+
+                        // Populate dashboard with the first CSV row by default
+                        if (index === 0) {
+                        updateDashboard(columns);
+                        }
+
+                        const li = document.createElement('li');
+                        li.textContent = indicatorName;
+
+                        li.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        updateDashboard(columns);
+                        dropdown.classList.remove('open');
+                        });
+
+                        dropdownMenu.appendChild(li);
+                    });
+                    } catch (error) {
+                    console.error('Error loading CSV:', error);
+                    selectedText.textContent = 'Error loading indicators';
+                    }
+                }
+
+                dropdown.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    dropdown.classList.toggle('open');
+                });
+
+                document.addEventListener('click', () => {
+                    dropdown.classList.remove('open');
+                });
+
+                loadIndicatorsFromCSV('./indicators.csv');
+            </script>
+    </body>
+</html>
