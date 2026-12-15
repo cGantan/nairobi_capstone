@@ -1,7 +1,15 @@
 <!DOCTYPE html>
 <!-- how to run this file: run "python -m http.server" in the terminal, and go to http://localhost:8000/indicator.html -->
 <html>
-    <head><link href="https://fonts.googleapis.com/css?family=Inter&display=swap" rel="stylesheet" /><link href="./css/main.css" rel="stylesheet" /><title>Indicators</title>
+    <head>
+        <link href="https://fonts.googleapis.com/css?family=Inter&display=swap" rel="stylesheet" />
+
+        <!-- Add ArcGIS Maps SDK -->
+        <link rel="stylesheet" href="https://js.arcgis.com/4.31/esri/themes/light/main.css" />
+        <script src="https://js.arcgis.com/4.31/"></script>
+
+        <link href="./css/main.css" rel="stylesheet" />
+        <title>Indicators</title>
     </head>
     
     <body>
@@ -57,10 +65,14 @@
                 <span class="v30_5">Mathare</span>
                 <span class="v30_6">Kware</span>
                 <span class="v30_7">Tassia</span>
-                <span class="v30_8">[Density Number] </span><span class="v30_9">[Density Number]</span><span class="v30_10">[Density Number]</span><div class="v30_11"></div><span class="v30_12">Key Settlements:</span></div><div class="v51_77"></div><div class="v51_79"></div><div class="name"></div>
+                <span class="v30_8">[Density Number] </span><span class="v30_9">[Density Number]</span><span class="v30_10">[Density Number]</span>
+                <!-- <div class="v30_11"></div> -->
+                <!-- Map container (overrides any CSS background-image) -->
+                <div class="v30_11" id="arcgisMap" style="background-image: none; overflow: hidden;"></div>
+                <span class="v30_12">Key Settlements:</span></div><div class="v51_77"></div><div class="v51_79"></div><div class="name"></div>
             </div>
             
-            <script>
+            <!-- <script>
                 const dropdown = document.getElementById('indicatorDropdown');
                 const selectedText = document.getElementById('selectedIndicatorText');
                 const dropdownMenu = document.getElementById('dropdownMenu');
@@ -197,6 +209,308 @@
                 });
 
                 loadIndicatorsFromCSV('./indicators_draft.csv'); /* update this to change what file the code is pulling from */
+            </script> -->
+            <script>
+                const dropdown = document.getElementById('indicatorDropdown');
+                const selectedText = document.getElementById('selectedIndicatorText');
+                const dropdownMenu = document.getElementById('dropdownMenu');
+
+                // Store reference to our map highlighting function once ArcGIS loads
+                let highlightSettlementsOnMap = null;
+                let pendingSettlements = null;
+
+                // --- ARCGIS MAP SETUP ---
+                // require(["esri/Map", "esri/views/MapView", "esri/layers/FeatureLayer"], (Map, MapView, FeatureLayer) => {
+                //     // 1. Replace with your ArcGIS FeatureServer URL (or GeoJSONLayer) containing settlement shapes
+                //     const settlementsLayer = new FeatureLayer({
+                //         url: "YOUR_ARCGIS_FEATURE_LAYER_URL_HERE",
+                //         outFields: ["*"]
+                //     });
+
+                //     const map = new Map({
+                //         basemap: "gray-vector", // Clean light basemap for dashboards
+                //         layers: [settlementsLayer]
+                //     });
+
+                // require([
+                //     "esri/config",
+                //     "esri/WebMap",
+                //     "esri/views/MapView"
+                // ], function(esriConfig, WebMap, MapView) {
+
+                //     esriConfig.portalUrl = "https://cal.maps.arcgis.com";
+
+                //     const webmap = new WebMap({
+                //         portalItem: {
+                //             id: "f3f81c342ea14e50b4d7af38eaea3fff"
+                //         }
+                //     });
+
+                //     const view = new MapView({
+                //         container: "arcgisMap",
+                //         map: webmap,
+                //         center: [36.88, -1.28], // Centered on Nairobi (Mathare / Kware / Tassia)
+                //         zoom: 11,
+                //         highlightOptions: {
+                //             color: [255, 87, 34, 1], // Highlight outline color (RGBA)
+                //             haloOpacity: 0.9,
+                //             fillOpacity: 0.35
+                //         }
+                //     });
+
+                //     // Remove default zoom +/- buttons if the box is small (optional)
+                //     view.ui.components = [];
+
+                //     let highlightHandle = null;
+
+                //     view.whenLayerView(settlementsLayer).then((layerView) => {
+                //         // Define the function that highlights shapes by settlement name
+                //         highlightSettlementsOnMap = async (settlementNames) => {
+                //             // Clean empty strings and escape single quotes for SQL WHERE clause
+                //             const validNames = settlementNames
+                //                 .filter(name => name && name.trim() !== "")
+                //                 .map(name => `'${name.trim().replace(/'/g, "''")}'`);
+
+                //             if (validNames.length === 0) return;
+
+                //             // Remove previous highlight
+                //             if (highlightHandle) {
+                //                 highlightHandle.remove();
+                //                 highlightHandle = null;
+                //             }
+
+                //             // 2. Replace 'SETTLEMENT_NAME' with the actual field name in your ArcGIS layer
+                //             const query = settlementsLayer.createQuery();
+                //             query.where = `SETTLEMENT_NAME IN (${validNames.join(", ")})`;
+
+                //             try {
+                //                 const objectIds = await layerView.queryObjectIds(query);
+                //                 if (objectIds.length > 0) {
+                //                     highlightHandle = layerView.highlight(objectIds);
+                //                 }
+                //             } catch (err) {
+                //                 console.error("ArcGIS highlight query failed:", err);
+                //             }
+                //         };
+
+                //         // If CSV loaded before the map finished initializing, run the first highlight now
+                //         if (pendingSettlements) {
+                //             highlightSettlementsOnMap(pendingSettlements);
+                //         }
+                //     });
+                // });
+
+                require([
+                    "esri/config",
+                    "esri/WebMap",
+                    "esri/views/MapView"
+                ], function(esriConfig, WebMap, MapView) {
+
+                    esriConfig.portalUrl = "https://cal.maps.arcgis.com";
+
+                    const webmap = new WebMap({
+                        portalItem: {
+                            id: "f3f81c342ea14e50b4d7af38eaea3fff"
+                        }
+                    });
+
+                    const view = new MapView({
+                        container: "arcgisMap",
+                        map: webmap,
+                        center: [36.88, -1.28],
+                        zoom: 11,
+                        highlightOptions: {
+                            color: [255, 87, 34, 1], // Highlight outline color (RGBA)
+                            haloOpacity: 0.9,
+                            fillOpacity: 0.35
+                        }
+                    });
+
+                    view.ui.components = [];
+
+                    let highlightHandle = null;
+
+                    webmap.when(() => {
+                        console.log("WebMap layers:", webmap.allLayers.map(l => ({ title: l.title, type: l.type })));
+                        const settlementsLayer = webmap.allLayers.find(layer => layer.type === "feature");
+
+                        if (!settlementsLayer) {
+                            console.error("No feature layer found in this WebMap.");
+                            return;
+                        }
+
+                        // Ensure all fields are available for querying
+                        settlementsLayer.outFields = ["*"];
+
+                        // 3. Wait for the LayerView to render on the map
+                        view.whenLayerView(settlementsLayer).then((layerView) => {
+                            console.log("Available fields:", settlementsLayer.fields.map(f => f.name));
+
+                            highlightSettlementsOnMap = async (settlementNames) => {
+                                // Filter out blank cells or placeholders like "N/A" and escape quotes
+                                const validNames = settlementNames
+                                    .filter(name => name && name.trim() !== "" && name.trim().toLowerCase() !== "n/a")
+                                    .map(name => `'${name.trim().replace(/'/g, "''")}'`);
+
+                                // Clear previous highlights
+                                if (highlightHandle) {
+                                    highlightHandle.remove();
+                                    highlightHandle = null;
+                                }
+
+                                if (validNames.length === 0) return;
+
+                                const fieldName = "settlement"; 
+                                const query = settlementsLayer.createQuery();
+                                query.where = `${fieldName} IN (${validNames.join(", ")})`;
+
+                                try {
+                                    const objectIds = await layerView.queryObjectIds(query);
+                                    if (objectIds.length > 0) {
+                                        highlightHandle = layerView.highlight(objectIds);
+                                    } else {
+                                        console.warn("No matching shapes found on map for:", validNames);
+                                    }
+                                } catch (err) {
+                                    console.error("ArcGIS highlight query failed:", err);
+                                }
+                            };
+
+                            // Run the initial highlight if the CSV finished loading before the map did
+                            if (pendingSettlements) {
+                                highlightSettlementsOnMap(pendingSettlements);
+                            }
+                        });
+                    });
+                });
+
+                // --- EXISTING DASHBOARD LOGIC ---
+                function setText(selector, value) {
+                    const el = document.querySelector(selector);
+                    if (el && value !== undefined) {
+                        el.textContent = value;
+                    }
+                }
+
+                function updateDashboard(cols) {
+                    setText('.v32_23', cols[0]);
+                    setText('.v33_42', cols[1]);
+                    setText('.v33_43', cols[2]);
+                    setText('.v33_49', cols[3]);
+                    setText('.v33_50', cols[4]);
+
+                    setText('.v33_56', `1  ${cols[5]}`);
+                    setText('.v33_58', `2  ${cols[6]}`);
+                    setText('.v33_60', `3  ${cols[7]}`);
+                    setText('.v30_5', cols[5]);
+                    setText('.v30_6', cols[6]);
+                    setText('.v30_7', cols[7]);
+
+                    // Trigger ArcGIS map highlight for the 3 key settlements whenever indicator changes
+                    const topSettlements = [cols[5], cols[6], cols[7]];
+                    if (highlightSettlementsOnMap) {
+                        highlightSettlementsOnMap(topSettlements);
+                    } else {
+                        pendingSettlements = topSettlements;
+                    }
+
+                    if (cols[17] !== "") {
+                        setText('.v51_74', cols[8]);
+                        setText('.v51_53', `Cost of ${cols[17]} in Upper-class Neighborhoods`);
+                        setText('.v51_68', `Cost of ${cols[17]}`);
+                        setText('.v51_55', `Cost of ${cols[17]}`);
+                        setText('.v51_66', cols[9]);
+                        setText('.v51_72', cols[10]);
+                        setText('.v51_69', cols[11]);
+                        setText('.v51_71', cols[12]);
+                    } else {
+                        setText('.v51_74', "");
+                        setText('.v51_53', `No Poverty Penalty Data Available for This Indicator`);
+                        setText('.v51_68', ``);
+                        setText('.v51_55', ``);
+                        setText('.v51_66', "");
+                        setText('.v51_72', "");
+                        setText('.v51_69', "");
+                        setText('.v51_71', "");
+                    }
+
+                    setText('.v30_8', cols[13]);
+                    setText('.v30_9', cols[14]);
+                    setText('.v30_10', cols[15]);
+                    if (cols[16] === "TOP") {
+                        setText('.v30_12', "Top Key Settlements:");
+                    } else {
+                        setText('.v30_12', "Bottom Key Settlements:");
+                    }
+                }
+
+                function parseCSVLine(line) {
+                    const result = [];
+                    let current = '';
+                    let inQuotes = false;
+
+                    for (let i = 0; i < line.length; i++) {
+                        const char = line[i];
+                        if (char === '"') {
+                            inQuotes = !inQuotes;
+                        } else if (char === ',' && !inQuotes) {
+                            result.push(current.trim());
+                            current = '';
+                        } else {
+                            current += char;
+                        }
+                    }
+                    result.push(current.trim());
+                    return result;
+                }
+
+                async function loadIndicatorsFromCSV(csvPath) {
+                    try {
+                        const response = await fetch(csvPath);
+                        if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+
+                        const csvText = await response.text();
+                        const lines = csvText.split(/\r?\n/).filter(line => line.trim() !== '');
+                        const dataRows = lines.slice(1);
+
+                        dropdownMenu.innerHTML = '';
+
+                        dataRows.forEach((line, index) => {
+                            const columns = parseCSVLine(line);
+                            const indicatorName = columns[0];
+                            if (!indicatorName) return;
+
+                            if (index === 0) {
+                                updateDashboard(columns);
+                            }
+
+                            const li = document.createElement('li');
+                            li.textContent = indicatorName;
+
+                            li.addEventListener('click', (e) => {
+                                e.stopPropagation();
+                                updateDashboard(columns);
+                                dropdown.classList.remove('open');
+                            });
+
+                            dropdownMenu.appendChild(li);
+                        });
+                    } catch (error) {
+                        console.error('Error loading CSV:', error);
+                        selectedText.textContent = 'Error loading indicators';
+                    }
+                }
+
+                dropdown.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    dropdown.classList.toggle('open');
+                });
+
+                document.addEventListener('click', () => {
+                    dropdown.classList.remove('open');
+                });
+
+                loadIndicatorsFromCSV('./indicators_draft.csv');
             </script>
     </body>
 </html>
