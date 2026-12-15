@@ -67,9 +67,9 @@ body {
   text-align: left;
 }
 .v32_7 {
-  width: 170px;
+   width: 150px;
   height: 34px;
-  background: rgba(255,255,255,1);
+  background: rgba(103,116,62,1);
   opacity: 1;
   position: absolute;
   top: 79px;
@@ -81,13 +81,13 @@ body {
   overflow: hidden;
 }
 .v32_8 {
-  width: 100px;
-  color: rgba(83,65,53,1);
+  width: 74px;
+  color: rgba(255,255,255,1);
   position: absolute;
   top: 10px;
   left: 13px;
   font-family: Inter;
-  font-weight: Regular;
+  font-weight: Semi Bold;
   font-size: 11px;
   opacity: 1;
   text-align: left;
