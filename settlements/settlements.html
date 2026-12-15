@@ -2,7 +2,7 @@
 <head>
   <link href="https://fonts.googleapis.com/css?family=Inter&display=swap" rel="stylesheet" />
   
-  <title>Document</title>
+  <title>Settlements</title>
   <!-- Add PapaParse library -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
   
@@ -98,97 +98,6 @@
     </div>
     <div class="name"></div></div>
 
-
-    <!-- <script>
-        let csvRows = []; // 1. Store all parsed CSV rows here
-
-        document.getElementById('csvFileInput').addEventListener('change', function(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            Papa.parse(file, {
-            header: true,
-            skipEmptyLines: true,
-            transformHeader: header => header.trim(), // Strips trailing spaces like "Acres "
-            complete: function(results) {
-                csvRows = results.data;
-
-                // 2. Populate the Settlement dropdown with unique values
-                populateSettlementDropdown(csvRows);
-
-                // Load the first valid row (or row 8 as you had before) on initial upload
-                const initialRow = csvRows[8] || csvRows[0];
-                if (initialRow) {
-                document.getElementById('settlementSelect').value = initialRow.Settlement_2026;
-                updateDashboard(initialRow);
-                }
-                if (initialRow) {
-                    const select = document.getElementById('settlementSelect');
-                    select.value = initialRow.Settlement_2026;
-                    updateDashboard(initialRow);
-                    select.dispatchEvent(new Event('change')); // Triggers the map zoom listener
-                }
-            }
-            });
-        });
-
-        function populateSettlementDropdown(data) {
-            const select = document.getElementById('settlementSelect');
-            select.innerHTML = '<option value="" disabled>Settlement</option>';
-
-            // Extract unique, non-empty settlement names
-            const uniqueSettlements = [...new Set(data.map(row => row.Settlement_2026).filter(Boolean))];
-
-            uniqueSettlements.forEach(settlement => {
-            const option = document.createElement('option');
-            option.value = settlement;
-            option.textContent = settlement;
-            select.appendChild(option);
-            });
-        }
-
-        
-
-        // 3. Update the dashboard whenever the user picks a different settlement
-        document.getElementById('settlementSelect').addEventListener('change', function(event) {
-            const selectedSettlement = event.target.value;
-            const matchingRow = csvRows.find(row => row.Settlement_2026 === selectedSettlement);
-            
-            if (matchingRow) {
-            updateDashboard(matchingRow);
-            }
-        });
-
-        function updateDashboard(data) {
-            const setText = (selector, text) => {
-            const el = document.querySelector(selector);
-            if (el && text !== undefined) el.textContent = text;
-            };
-
-            // Map CSV columns to your HTML classes
-            setText('.v5_244', data.Settlement_2026);
-            setText('.v5_205', `${data.Acres_2014} acre(s)`);
-            setText('.v6_364', data.Population_2014);
-            setText('.v6_365', data.Year_2014);
-
-            setText('.v6_388', data.Village_2014);
-
-            //Top Priority
-            setText('.v6_392', data.Label_Data_2014);
-            setText('.v6_393', data.Num_Data_2014);
-            setText('.v6_396', data.Label_Data_2026);
-            setText('.v6_394', data.Num_Data_2026);
-            setText('.v6_398', data.Top_Priority);
-
-            // Top 5 Priorities
-            setText('.v6_373', `${data.Priority_1_2014} ranked 1st in 2014`);
-            setText('.v6_375', `1  ${data.Priority_1_2014}`);
-            setText('.v6_378', `2  ${data.Priority_2_2014}`);
-            setText('.v6_380', `3  ${data.Priority_3_2014}`);
-            setText('.v6_382', `4  ${data.Priority_4_2014}`);
-            setText('.v6_384', `5  ${data.Priority_5_2014}`);
-        }
-    </script> -->
     <script>
         let csvRows = []; // 1. Store all parsed CSV rows here
 
@@ -285,7 +194,8 @@
 
             const webmap = new WebMap({
                 portalItem: {
-                    id: "29311dd2ccd8426cbe0089fbf096b169"
+                    id: "6fdabf64d4db4066afbbb8fd24b941e0"
+                    // was "29311dd2ccd8426cbe0089fbf096b169"
                 }
             });
 
@@ -308,7 +218,7 @@
 
             webmap.when(function() {
                 const settlementsLayer = webmap.layers.find(function(layer) {
-                    return layer.title === "Nairobi Settlements (11_27 ver)";
+                    return layer.title === "All Mapped Nairobi Settlements";
                 });
 
                 function zoomToSettlement(settlementName) {
