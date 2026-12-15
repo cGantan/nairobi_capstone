@@ -1,26 +1,39 @@
 <!DOCTYPE html>
 <html>
     <head>
-        <link href="https://fonts.googleapis.com/css?family=Inter&display=swap" rel="stylesheet" /><link href="./css/main.css" rel="stylesheet" /><title>Overview</title>
+        <link href="https://fonts.googleapis.com/css?family=Inter&display=swap" rel="stylesheet" />
+        <link href="./css/main.css" rel="stylesheet" />
+        <!-- ArcGIS Maps SDK for JavaScript CSS -->
+        <link rel="stylesheet" href="https://js.arcgis.com/4.31/esri/themes/light/main.css" />
+        <title>Overview</title>
     </head>
     <body>
         <div class="v4_31">
             <div class="v4_37"><span class="v4_42">Overview</span></div>
-            <div class="v4_59"><span class="v4_60">Category shown</span><span class="v4_61">[category]</span></div><div class="v4_68"><span class="v4_70">Spatial overview</span>
-            
-            <!-- Replaced the old divs with buttons -->
-            <button type="button" class="v4_71"><span class="v4_72">WASH</span></button>
-            <button type="button" class="v91_8"><span class="v91_9">Land</span></button>
-            <button type="button" class="v91_2"><span class="v91_3">Electricity & Safety</span></button>
-            
-            <span class="v4_80">First priority</span><span class="v4_81">Ranks 2-5</span><span class="v4_82">Not in top five</span>
-            <!-- <span class="v4_83">Missing response</span> -->
-            <div class="v4_36"></div><span class="v4_79">2014 priorities</span>
-            <div class="v4_84"></div>
-            <div class="v4_85"></div>
-            <div class="v4_101"></div>
-            <!-- <div class="v4_102"></div> -->
-            </div><div class="v4_62"><span class="v4_63">Villages that ranked [Category] first</span><span class="v4_64">[# as first] / 101</span></div><div class="v4_65"><span class="v4_66">Villages that ranked [Category] in top 5</span><span class="v4_67">[# within top 5] / 101</span></div><div class="v4_153">
+            <div class="v4_59"><span class="v4_60">Category shown</span><span class="v4_61">[category]</span></div>
+            <div class="v4_68">
+                <span class="v4_70">Spatial overview</span>
+                
+                <button type="button" class="v4_71"><span class="v4_72">WASH</span></button>
+                <button type="button" class="v91_8"><span class="v91_9">Land</span></button>
+                <button type="button" class="v91_2"><span class="v91_3">Electricity & Safety</span></button>
+                
+                <span class="v4_80">First priority</span>
+                <span class="v4_81">Ranks 2-5</span>
+                <span class="v4_82">Not in top five</span>
+
+                <!-- ArcGIS Map Container -->
+                <div class="v4_36" id="arcgis-map-view"></div>
+
+                <span class="v4_79">2014 priorities</span>
+                <div class="v4_84"></div>
+                <div class="v4_85"></div>
+                <div class="v4_101"></div>
+            </div>
+
+            <div class="v4_62"><span class="v4_63">Villages that ranked [Category] first</span><span class="v4_64">[# as first] / 101</span></div>
+            <div class="v4_65"><span class="v4_66">Villages that ranked [Category] in top 5</span><span class="v4_67">[# within top 5] / 101</span></div>
+            <div class="v4_153">
                 <span class="v4_154">Reported settlements / 2014</span>
                 <span class="v4_156">[Count] of Unique Settlements</span>
                 <span class="v4_157">[List of Settlements]</span>
@@ -33,177 +46,134 @@
             <div class="v4_39">
                 <span class="v4_46">Indicators</span>
             </div>
-            <div class="name"></div><div class="v64_37"></div><div class="v64_38"></div></div>
-    </body>
-  
-    <!-- <script>
-        let summaryData = [];
+            <div class="name"></div><div class="v64_37"></div><div class="v64_38"></div>
+        </div>
 
-        function setText(selector, text) {
-            const element = document.querySelector(selector);
-            if (element) {
-                element.textContent = text;
+        <!-- ArcGIS Maps SDK for JavaScript -->
+        <script src="https://js.arcgis.com/4.31/"></script>
+        <script>
+            let summaryData = [];
+            let webmapInstance = null;
+
+            // Map each button's text to the exact Layer Title in your ArcGIS Web Map
+            const categoryLayerTitles = {
+                'WASH': 'Nairobi 2014 Priority Categories - WASH',
+                'Land': 'Nairobi 2014 Priority Categories - Land',
+                'Electricity & Safety': 'Nairobi 2014 Priority Categories - Electricity & Safety'
+            };
+
+            function setText(selector, text) {
+                const element = document.querySelector(selector);
+                if (element) {
+                    element.textContent = text;
+                }
             }
-        }
 
-        // 1. Fetch and parse the CSV when the page loads
-        async function loadCSV() {
-            try {
-                const response = await fetch('./category_settlement_summary.csv');
-                const csvText = await response.text();
-                summaryData = parseCSV(csvText);
-                
-                //Automatically trigger the first button (WASH) once loaded
-                document.querySelector('.v4_71').click();
-            } catch (error) {
-                console.error('Error loading CSV:', error);
-            }
-        }
+            // Toggle visibility of ArcGIS layers based on selected category
+            function setArcGISLayer(category) {
+                if (!webmapInstance) return;
+                const targetTitle = categoryLayerTitles[category];
 
-        // Simple CSV-to-Object parser (handles commas inside quotes too)
-        function parseCSV(text) {
-            const lines = text.trim().split(/\r?\n/);
-            const headers = lines[0].split(',').map(h => h.trim());
-
-            return lines.slice(1).map(line => {
-                // Splits by comma, ignoring commas inside double quotes
-                const values = line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
-                const row = {};
-                headers.forEach((header, index) => {
-                    row[header] = values[index] ? values[index].replace(/^"|"$/g, '').trim() : '';
+                // allLayers checks both top-level and grouped layers
+                webmapInstance.allLayers.forEach(layer => {
+                    if (Object.values(categoryLayerTitles).includes(layer.title)) {
+                        layer.visible = (layer.title === targetTitle);
+                    }
                 });
-                return row;
+            }
+
+            // Initialize ArcGIS WebMap & MapView
+            require([
+                "esri/config",
+                "esri/WebMap",
+                "esri/views/MapView"
+            ], function(esriConfig, WebMap, MapView) {
+
+                esriConfig.portalUrl = "https://cal.maps.arcgis.com";
+
+                // Assign to the global webmapInstance variable
+                webmapInstance = new WebMap({
+                    portalItem: {
+                        id: "29311dd2ccd8426cbe0089fbf096b169"
+                    }
+                });
+
+                // Render the map inside <div class="v4_36" id="arcgis-map-view">
+                const view = new MapView({
+                    container: "arcgis-map-view",
+                    map: webmapInstance
+                });
+
+                // Once the map finishes loading, sync the layer to whichever category is currently selected
+                view.when(() => {
+                    const currentCategory = document.querySelector('.v4_61')?.textContent.trim() || 'WASH';
+                    setArcGISLayer(currentCategory);
+                }).catch(err => {
+                    console.error("ArcGIS MapView error:", err);
+                });
             });
-        }
 
-        // 2. Update the UI when a category button is clicked
-        document.querySelectorAll('.v4_71, .v91_8, .v91_2').forEach(button => {
-            button.addEventListener('click', function() {
-                const category = this.textContent.trim();
-
-                // Update static category labels[cite: 1]
-                setText('.v4_61', category);
-                setText('.v4_63', `Villages that ranked ${category} first`);
-                setText('.v4_66', `Villages that ranked ${category} in top 5`);
-                setText('.v4_155', `${category} as first priority`);
-
-                // Find the matching row in the CSV (case-insensitive)
-                const match = summaryData.find(
-                    row => row.Category.toLowerCase() === category.toLowerCase()
-                );
-
-                if (match) {
-                    setText('.v4_64', `${match.first_count} / 101`);
-                    setText('.v4_67', `${match.top5_count} / 101`);
+            // 1. Fetch and parse the CSV
+            async function loadCSV() {
+                try {
+                    const response = await fetch('./category_settlement_summary.csv');
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const csvText = await response.text();
+                    summaryData = parseCSV(csvText);
                     
-                    // updating these lines
-                    // <span class="v4_156">[Count] of Unique Settlements</span>
-                    // <span class="v4_157">[List of Settlements]</span>
-                    setText('.v4_156', `${match.Unique_Settlement_Count} Unique Settlements`);
-                    setText('.v4_157', `${match.Unique_Settlements}`);
-                } else {
-                    console.warn(`No CSV row found for category: ${category}`);
+                    // Automatically trigger the first button (WASH) once CSV is loaded
+                    document.querySelector('.v4_71').click();
+                } catch (error) {
+                    console.error('Error loading CSV:', error);
                 }
-            });
-        });
-
-        // Run on page load
-        loadCSV();
-    </script> -->
-
-    <script>
-        let summaryData = [];
-
-        // Map each button's text to its corresponding image file path
-        const categoryImages = {
-            'WASH': './images/WASH.png',
-            'Land': './images/Land.png',
-            'Electricity & Safety': './images/Elect_Safety.png'
-        };
-
-        function setText(selector, text) {
-            const element = document.querySelector(selector);
-            if (element) {
-                element.textContent = text;
             }
-        }
 
-        // Updates either an <img> tag's src OR a <div>'s CSS background-image
-        function setImage(selector, imagePath) {
-            const element = document.querySelector(selector);
-            if (!element || !imagePath) return;
+            function parseCSV(text) {
+                const lines = text.trim().split(/\r?\n/);
+                const headers = lines[0].replace(/^\uFEFF/, '').split(',').map(h => h.trim());
 
-            if (element.tagName === 'IMG') {
-                element.src = imagePath;
-            } else {
-                element.style.backgroundImage = `url('${imagePath}')`;
-                element.style.backgroundSize = 'contain';
-                element.style.backgroundRepeat = 'no-repeat';
-                element.style.backgroundPosition = 'center';
-            }
-        }
-
-        // 1. Fetch and parse the CSV when the page loads
-        async function loadCSV() {
-            try {
-                const response = await fetch('./category_settlement_summary.csv');
-                const csvText = await response.text();
-                summaryData = parseCSV(csvText);
-                
-                // Automatically trigger the first button (WASH) once loaded
-                document.querySelector('.v4_71').click();
-            } catch (error) {
-                console.error('Error loading CSV:', error);
-            }
-        }
-
-        // Simple CSV-to-Object parser (handles commas inside quotes too)
-        function parseCSV(text) {
-            const lines = text.trim().split(/\r?\n/);
-            const headers = lines[0].replace(/^\uFEFF/, '').split(',').map(h => h.trim());
-
-            return lines.slice(1).map(line => {
-                // Splits by comma, ignoring commas inside double quotes
-                const values = line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
-                const row = {};
-                headers.forEach((header, index) => {
-                    row[header] = values[index] ? values[index].replace(/^"|"$/g, '').trim() : '';
+                return lines.slice(1).map(line => {
+                    const values = line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
+                    const row = {};
+                    headers.forEach((header, index) => {
+                        row[header] = values[index] ? values[index].replace(/^"|"$/g, '').trim() : '';
+                    });
+                    return row;
                 });
-                return row;
+            }
+
+            // 2. Update the UI and Map Layer when a category button is clicked
+            document.querySelectorAll('.v4_71, .v91_8, .v91_2').forEach(button => {
+                button.addEventListener('click', function() {
+                    const category = this.textContent.trim();
+
+                    // Update static category labels
+                    setText('.v4_61', category);
+                    setText('.v4_63', `Villages that ranked ${category} first`);
+                    setText('.v4_66', `Villages that ranked ${category} in top 5`);
+                    setText('.v4_155', `${category} as first priority`);
+
+                    // Toggle the ArcGIS map layer
+                    setArcGISLayer(category);
+
+                    // Find the matching row in the CSV
+                    const match = summaryData.find(
+                        row => row.Category?.toLowerCase() === category.toLowerCase()
+                    );
+
+                    if (match) {
+                        setText('.v4_64', `${match.first_count} / 101`);
+                        setText('.v4_67', `${match.top5_count} / 101`);
+                        setText('.v4_156', `${match.Unique_Settlement_Count} Unique Settlements`);
+                        setText('.v4_157', `${match.Unique_Settlements}`);
+                    } else {
+                        console.warn(`No CSV row found for category: ${category}`);
+                    }
+                });
             });
-        }
 
-        // 2. Update the UI when a category button is clicked
-        document.querySelectorAll('.v4_71, .v91_8, .v91_2').forEach(button => {
-            button.addEventListener('click', function() {
-                const category = this.textContent.trim();
-
-                // Update static category labels
-                setText('.v4_61', category);
-                setText('.v4_63', `Villages that ranked ${category} first`);
-                setText('.v4_66', `Villages that ranked ${category} in top 5`);
-                setText('.v4_155', `${category} as first priority`);
-
-                // Update the map/chart image (change '.v4_36' if your map uses a different class)
-                setImage('.v4_36', categoryImages[category]);
-
-                // Find the matching row in the CSV (case-insensitive)
-                const match = summaryData.find(
-                    row => row.Category?.toLowerCase() === category.toLowerCase()
-                );
-
-                if (match) {
-                    setText('.v4_64', `${match.first_count} / 101`);
-                    setText('.v4_67', `${match.top5_count} / 101`);
-                    setText('.v4_156', `${match.Unique_Settlement_Count} Unique Settlements`);
-                    setText('.v4_157', `${match.Unique_Settlements}`);
-                } else {
-                    console.warn(`No CSV row found for category: ${category}`);
-                }
-            });
-        });
-
-        // Run on page load
-        loadCSV();
-    </script>
+            // Load CSV immediately on page load
+            loadCSV();
+        </script>
+    </body>
 </html>
