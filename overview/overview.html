@@ -1,16 +1,107 @@
-<!DOCTYPE html><html><head><link href="https://fonts.googleapis.com/css?family=Inter&display=swap" rel="stylesheet" /><link href="./css/main.css" rel="stylesheet" /><title>Overview</title></head>
-<body>
-    <div class="v4_31">
-        <div class="v4_37"><span class="v4_42">Overview</span></div>
-        <div class="v4_59"><span class="v4_60">Category shown</span><span class="v4_61">[category]</span></div><div class="v4_68"><span class="v4_70">Spatial overview</span>
-        <div class="v4_71"><span class="v4_72">WASH</span></div><div class="v91_8"><span class="v91_9">Land</span></div><div class="v91_2"><span class="v91_3">Electricity & Safety</span></div><span class="v4_80">First priority</span><span class="v4_81">Ranks 2-5</span><span class="v4_82">Not in top five</span><span class="v4_83">Missing response</span><div class="v4_36"></div><span class="v4_79">2014 priorities</span><div class="v4_84"></div><div class="v4_85"></div><div class="v4_101"></div><div class="v4_102"></div><div class="v4_163"><span class="v4_165">+</span><span class="v4_166">-</span></div></div><div class="v4_62"><span class="v4_63">[Category] ranked first</span><span class="v4_64">[# as first]/[total settlements]</span></div><div class="v4_65"><span class="v4_66">[Category] within top five</span><span class="v4_67">[# within top 5]/[total settlements]</span></div><div class="v4_153"><span class="v4_154">Reported settlements / 2014</span><span class="v4_156">Mukuru Viwandani</span><span class="v4_157">Mukuru Kwa Njenga</span><span class="v4_158">Kiamaiko</span><span class="v4_159">Korogocho</span><span class="v4_160">Kware</span><span class="v4_161">Tassia</span><span class="v4_155">[Category] as first priority</span><div class="v4_167"><span class="v4_168">View Profile</span></div><div class="v4_169"><span class="v4_170">View Profile</span></div><div class="v4_171"><span class="v4_172">View Profile</span></div><div class="v4_173"><span class="v4_174">View Profile</span></div><div class="v4_175"><span class="v4_176">View Profile</span></div><div class="v4_177"><span class="v4_178">View Profile</span></div></div><span class="v4_44">Community Priorities Within Settlements</span>
-        <div class="v4_38">
-            <span class="v4_45">Settlement</span>
-        </div>
-        <div class="v4_39">
-            <span class="v4_46">Indicators</span>
-        </div>
-        <!-- <div class="v63_30">
-            <span class="v63_31">Indicators</span>
-        </div> -->
-        <div class="name"></div><div class="v64_37"></div><div class="v64_38"></div></div></body></html>
+<!DOCTYPE html>
+<html>
+    <head>
+        <link href="https://fonts.googleapis.com/css?family=Inter&display=swap" rel="stylesheet" /><link href="./css/main.css" rel="stylesheet" /><title>Overview</title>
+    </head>
+    <body>
+        <div class="v4_31">
+            <div class="v4_37"><span class="v4_42">Overview</span></div>
+            <div class="v4_59"><span class="v4_60">Category shown</span><span class="v4_61">[category]</span></div><div class="v4_68"><span class="v4_70">Spatial overview</span>
+            
+            <!-- Replaced the old divs with buttons -->
+            <button type="button" class="v4_71"><span class="v4_72">WASH</span></button>
+            <button type="button" class="v91_8"><span class="v91_9">Land</span></button>
+            <button type="button" class="v91_2"><span class="v91_3">Electricity & Safety</span></button>
+            
+            <span class="v4_80">First priority</span><span class="v4_81">Ranks 2-5</span><span class="v4_82">Not in top five</span><span class="v4_83">Missing response</span><div class="v4_36"></div><span class="v4_79">2014 priorities</span><div class="v4_84"></div><div class="v4_85"></div><div class="v4_101"></div><div class="v4_102"></div>
+            </div><div class="v4_62"><span class="v4_63">Villages that ranked [Category] first</span><span class="v4_64">[# as first] / 101</span></div><div class="v4_65"><span class="v4_66">Villages that ranked [Category] in top 5</span><span class="v4_67">[# within top 5] / 101</span></div><div class="v4_153">
+                <span class="v4_154">Reported settlements / 2014</span>
+                <span class="v4_156">[Count] of Unique Settlements</span>
+                <span class="v4_157">[List of Settlements]</span>
+                <span class="v4_155">[Category] as first priority</span>
+            </div>
+            <span class="v4_44">Community Priorities Within Settlements</span>
+            <div class="v4_38">
+                <span class="v4_45">Settlement</span>
+            </div>
+            <div class="v4_39">
+                <span class="v4_46">Indicators</span>
+            </div>
+            <div class="name"></div><div class="v64_37"></div><div class="v64_38"></div></div>
+    </body>
+  
+    <script>
+        let summaryData = [];
+
+        function setText(selector, text) {
+            const element = document.querySelector(selector);
+            if (element) {
+                element.textContent = text;
+            }
+        }
+
+        // 1. Fetch and parse the CSV when the page loads
+        async function loadCSV() {
+            try {
+                const response = await fetch('./category_settlement_summary.csv');
+                const csvText = await response.text();
+                summaryData = parseCSV(csvText);
+                
+                //Automatically trigger the first button (WASH) once loaded
+                document.querySelector('.v4_71').click();
+            } catch (error) {
+                console.error('Error loading CSV:', error);
+            }
+        }
+
+        // Simple CSV-to-Object parser (handles commas inside quotes too)
+        function parseCSV(text) {
+            const lines = text.trim().split(/\r?\n/);
+            const headers = lines[0].split(',').map(h => h.trim());
+
+            return lines.slice(1).map(line => {
+                // Splits by comma, ignoring commas inside double quotes
+                const values = line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
+                const row = {};
+                headers.forEach((header, index) => {
+                    row[header] = values[index] ? values[index].replace(/^"|"$/g, '').trim() : '';
+                });
+                return row;
+            });
+        }
+
+        // 2. Update the UI when a category button is clicked
+        document.querySelectorAll('.v4_71, .v91_8, .v91_2').forEach(button => {
+            button.addEventListener('click', function() {
+                const category = this.textContent.trim();
+
+                // Update static category labels[cite: 1]
+                setText('.v4_61', category);
+                setText('.v4_63', `Villages that ranked ${category} first`);
+                setText('.v4_66', `Villages that ranked ${category} in top 5`);
+                setText('.v4_155', `${category} as first priority`);
+
+                // Find the matching row in the CSV (case-insensitive)
+                const match = summaryData.find(
+                    row => row.Category.toLowerCase() === category.toLowerCase()
+                );
+
+                if (match) {
+                    setText('.v4_64', `${match.first_count} / 101`);
+                    setText('.v4_67', `${match.top5_count} / 101`);
+                    
+                    // updating these lines
+                    // <span class="v4_156">[Count] of Unique Settlements</span>
+                    // <span class="v4_157">[List of Settlements]</span>
+                    setText('.v4_156', `${match.Unique_Settlement_Count} Unique Settlements`);
+                    setText('.v4_157', `${match.Unique_Settlements}`);
+                } else {
+                    console.warn(`No CSV row found for category: ${category}`);
+                }
+            });
+        });
+
+        // Run on page load
+        loadCSV();
+    </script>
+</html>
